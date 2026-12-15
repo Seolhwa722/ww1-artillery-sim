@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="1차 세계대전 서부전선 탑다운 2D 포병 시뮬레이터 — 37mm부터 155mm 중포까지 포대를 지휘해 적 3차 참호선을 돌파하세요." />
+  <meta property="og:title" content="1917 포병 사령부 — 1차대전 포병 시뮬레이터" />
+  <meta property="og:description" content="6단계 참호전, 120명 공세 집결, 37mm~155mm 야포 개별 지휘를 브라우저에서 바로 플레이하세요." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231e1c17'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23e4b656' stroke-width='3' stroke-dasharray='6 4'/%3E%3Cline x1='32' y1='6' x2='32' y2='20' stroke='%23f4edd9' stroke-width='3'/%3E%3Cline x1='32' y1='44' x2='32' y2='58' stroke='%23f4edd9' stroke-width='3'/%3E%3Cline x1='6' y1='32' x2='20' y2='32' stroke='%23f4edd9' stroke-width='3'/%3E%3Cline x1='44' y1='32' x2='58' y2='32' stroke='%23f4edd9' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23ff7033'/%3E%3C/svg%3E" />
+  <title>1917 포병 사령부 — 1차대전 포병 시뮬레이터</title>
+  <link rel="stylesheet" href="style.css?v=1.0" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top Tactical HUD -->
+    <header id="top-hud">
+      <div class="hud-group">
+        <div class="hud-badge title-badge">
+          <span class="badge-sub">WESTERN FRONT 1917</span>
+          <span class="badge-main">포병 사령부</span>
+        </div>
+        <div class="hud-stat">
+          <span class="stat-label">점수</span>
+          <span id="score-val" class="stat-value">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="stat-label">군수 (REQ)</span>
+          <span id="req-val" class="stat-value gold">0</span>
+        </div>
+        <div class="casualty-box">
+          <div class="cas-row ally">
+            <span class="cas-tag">아군</span>
+            <span>병력 <strong id="ally-alive">0</strong></span>
+            <span class="cas-sep">·</span>
+            <span>전사 <strong id="ally-kia">0</strong></span>
+          </div>
+          <div class="cas-row enemy">
+            <span class="cas-tag">적군</span>
+            <span>병력 <strong id="enemy-alive">0</strong></span>
+            <span class="cas-sep">·</span>
+            <span>전사 <strong id="enemy-kia">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="phase-banner" class="phase-banner phase-assault">
+        <div id="phase-title" class="phase-title">전투 준비</div>
+        <div class="phase-meta">
+          <span id="phase-timer">00초</span>
+          <span class="sep">·</span>
+          <span id="frontline-status">목표: 적 1차 참호</span>
+        </div>
+      </div>
+
+      <div class="hud-group right">
+        <div class="trench-progress" title="아군 3단계 · 적군 3단계 참호 전선 (적 3선 점령 시 승리)">
+          <span class="tp-label">전선 현황 (좌: 아군 ↔ 우: 적군)</span>
+          <div class="tp-dots">
+            <span id="dot-0" class="tp-dot ally" title="아군 3차 본진 참호">아3</span>
+            <span id="dot-1" class="tp-dot ally" title="아군 2차 참호">아2</span>
+            <span id="dot-2" class="tp-dot ally" title="아군 1차 참호">아1</span>
+            <span class="tp-div">⚔</span>
+            <span id="dot-3" class="tp-dot enemy" title="적 1차 참호">적1</span>
+            <span id="dot-4" class="tp-dot enemy" title="적 2차 참호">적2</span>
+            <span id="dot-5" class="tp-dot enemy" title="적 3차 최종 참호">적3</span>
+          </div>
+        </div>
+        <button id="btn-frontline" class="icon-btn text-btn" title="최전선으로 카메라 이동 (F)">전선</button>
+        <button id="btn-mute" class="icon-btn" title="사운드 켜기/끄기">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="일시정지 (P)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Main Battlefield Canvas -->
+    <main id="canvas-wrap">
+      <canvas id="battlefield"></canvas>
+
+      <!-- Live Casualty Breakdown by Cause (click-through) -->
+      <div id="cause-hud" class="cause-hud">
+        <div class="cause-header">
+          <span>사망 원인</span>
+          <span id="mode-pill" class="mode-pill standard">표준</span>
+        </div>
+        <div class="cause-grid">
+          <span class="cg-h"></span>
+          <span class="cg-h">소총</span>
+          <span class="cg-h">MG/LMG</span>
+          <span class="cg-h">포격</span>
+
+          <span class="cg-side ally">아군</span>
+          <span id="kia-a-rifle" class="cg-val">0</span>
+          <span id="kia-a-mg" class="cg-val">0</span>
+          <span id="kia-a-arty" class="cg-val">0</span>
+
+          <span class="cg-side enemy">적군</span>
+          <span id="kia-e-rifle" class="cg-val">0</span>
+          <span id="kia-e-mg" class="cg-val">0</span>
+          <span id="kia-e-arty" class="cg-val">0</span>
+        </div>
+      </div>
+
+      <!-- Floating Camera Hint -->
+      <div id="cam-hint" class="cam-hint">
+        <span><kbd>1</kbd>~<kbd>3</kbd> 야포 선택</span>
+        <span><kbd>좌클릭</kbd> 선택 야포 발사</span>
+        <span><kbd>Space</kbd> 일제사격 (꾹 누르면 자동 연사)</span>
+        <span><kbd>WASD</kbd>/<kbd>우드래그</kbd> 이동</span>
+        <span><kbd>휠</kbd> 줌</span>
+        <span><kbd>F</kbd> 전선 · <kbd>H</kbd> 포대</span>
+      </div>
+
+      <!-- Interactive Minimap -->
+      <div id="minimap-wrap" class="minimap-wrap" title="클릭 또는 드래그하여 시점 이동">
+        <canvas id="minimap" width="320" height="101"></canvas>
+      </div>
+
+      <!-- Start / Victory / Defeat Overlay -->
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <div id="overlay-kicker" class="overlay-kicker">WESTERN FRONT · 1917</div>
+          <h1 id="overlay-title">1차대전 포병 시뮬레이터</h1>
+          <p id="overlay-desc">
+            후방 <strong>37mm 야포 1문</strong>으로 시작해 최대 <strong>3문</strong>의 포대를 개별 지휘하세요.<br />
+            양 진영 모두 100명 기본 정원(공세 시 +20명 추가 동원, 80명 일제 돌파)으로 참호전을 벌이며,<br />
+            적 참호 돌파 시 <strong>LMG 방어선</strong>을 구축하고 교대 없이 다음 라인으로 연속 공격합니다.<br />
+            참호 직격과 <strong>정확도·재장전 훈련</strong>, 구경 강화를 조합해 <strong>적 3차 참호</strong>를 점령하세요!
+          </p>
+          <div class="controls-grid">
+            <div><kbd>1</kbd>~<kbd>3</kbd> 각 야포 개별 선택</div>
+            <div><kbd>좌클릭</kbd> 선택 야포 발사 (꾹 눌러 연사)</div>
+            <div><kbd>Space</kbd> 일제사격 (꾹 누르면 자동 연사)</div>
+            <div><kbd>WASD</kbd> / <kbd>우드래그</kbd> 화면 이동</div>
+            <div><kbd>R</kbd> 재장전 숙련 · <kbd>T</kbd> 정밀 사격</div>
+            <div><kbd>F</kbd> 최전선 · <kbd>H</kbd> 포대 · <kbd>P</kbd> 일시정지</div>
+          </div>
+          <div class="mode-selector">
+            <button type="button" class="mode-btn active" data-mode="standard">
+              <span class="mode-name">표준 모드</span>
+              <span class="mode-desc">HP 40 (MG 2방 · LMG/소총 4방) · 증원 2명/초</span>
+            </button>
+            <button type="button" class="mode-btn hell" data-mode="hell">
+              <span class="mode-name">🔥 지옥 모드</span>
+              <span class="mode-desc">HP 20 (MG 1방 · LMG/소총 2방) · 증원 3명/초</span>
+            </button>
+          </div>
+          <div id="overlay-stats" class="overlay-stats hidden"></div>
+          <button id="btn-start" class="primary-btn">전투 개시</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Command Bar: 3 Individual Artillery Gun Cards + 2 Global Training Skills -->
+    <footer id="bottom-hud">
+      <section class="panel battery-control-panel">
+        <div class="panel-title">
+          <span>아군 포대 개별 지휘 · 구경 업그레이드 <span class="badge-he">고폭탄 (HE)</span></span>
+          <span class="hint">단축키 1–3 야포 선택 · 37mm → 57mm → 75mm → 105mm → 155mm</span>
+        </div>
+        <div id="gun-cards" class="gun-cards"></div>
+      </section>
+
+      <section class="panel skill-panel">
+        <div class="panel-title">포병대 공통 훈련 <span class="hint">단축키 R · T</span></div>
+        <div class="skills-grid">
+          <button id="upg-reload" class="skill-btn">
+            <div class="rs-top">
+              <span class="rs-name">재장전 숙련 <em id="lvl-reload">Lv.0/5</em></span>
+              <span class="hotkey-inline">R</span>
+            </div>
+            <div id="desc-reload" class="rs-desc">재장전 시간 -0% (최대 -50%)</div>
+            <div id="cost-reload" class="rs-cost">80 REQ</div>
+          </button>
+          <button id="upg-acc" class="skill-btn">
+            <div class="rs-top">
+              <span class="rs-name">정밀 사격 <em id="lvl-acc">Lv.0/5</em></span>
+              <span class="hotkey-inline">T</span>
+            </div>
+            <div id="desc-acc" class="rs-desc">탄착 오차 -0% (최대 -50%)</div>
+            <div id="cost-acc" class="rs-cost">80 REQ</div>
+          </button>
+        </div>
+      </section>
+    </footer>
+  </div>
+
+  <script src="js/audio.js?v=1.0"></script>
+  <script src="js/renderer.js?v=1.0"></script>
+  <script src="js/game.js?v=1.0"></script>
+</body>
+</html>
