@@ -132,21 +132,21 @@
   const ACC_SKILL_COSTS = [80, 150, 240, 360, 500]; // Lv 0->1..5 (10% each -> 50% max!, matches reload cost)
 
   // Game Modes: Weapon dmg fixed at MG/Pillbox=20, LMG=10, Rifle=10
-  // Standard Mode (HP 40): MG 2-shot, LMG/Rifle 4-shot | Mobilization 2/sec
-  // Hell Mode (HP 20): MG 1-shot, LMG/Rifle 2-shot | Mobilization 3/sec
+  // Standard Mode (HP 40): MG 2-shot, LMG/Rifle 4-shot | Mobilization 1.5/sec
+  // Hell Mode (HP 20): MG 1-shot, LMG/Rifle 2-shot | Mobilization 2/sec
   const GAME_MODES = {
     standard: {
       id: 'standard',
       label: '표준',
       unitHp: 40,
-      mobilizationPerSec: 2.0,
+      mobilizationPerSec: 1.5,
       meleeScale: 1.0,
     },
     hell: {
       id: 'hell',
       label: '🔥 지옥',
       unitHp: 20,
-      mobilizationPerSec: 3.0,
+      mobilizationPerSec: 2.0,
       meleeScale: 0.72,
     },
   };
@@ -581,7 +581,7 @@
     });
   }
 
-  // Rear mobilization rate based on selected mode (Standard: 1/sec, Hell: 2/sec)
+  // Rear mobilization rate based on selected mode (Standard: 1.5/sec, Hell: 2/sec)
   function updateMobilization(dt) {
     let allyTotal = 0;
     let enemyTotal = 0;
